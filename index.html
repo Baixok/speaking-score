@@ -280,11 +280,20 @@ function buildWorkbook(X,ss){
  const s1=[['เลขที่',...ss.units.map(u=>u.name||'Unit'),'รวม','เต็ม','ให้คะแนนครบ']];
  keys.forEach(k=>{const r=scores[k];s1.push([k,...ss.units.map(u=>okS(r.s[u.id])?r.s[u.id]:''),total(r,ss),U*2,filled(r,ss)===U?'ครบ':'ไม่ครบ'])});
  const st=diffStats(ss,keys);
+ // difficulty summary directly under the score table, one value per unit column
+ const pad=v=>[...v,'','',''];
+ s1.push([],
+  pad(['ผู้สอบ (คน)',...st.map(x=>x.n)]),
+  pad(['คะแนนเฉลี่ย',...st.map(x=>x.n?+x.mean.toFixed(2):'')]),
+  pad(['ค่าความยากง่าย (p)',...st.map(x=>x.n?+x.p.toFixed(2):'')]),
+  pad(['ระดับ',...st.map(x=>x.n?x.lv[1]:'ยังไม่มีคะแนน')]),
+  [],
+  ['p = คะแนนรวมของผู้สอบใน Unit ÷ (จำนวนผู้สอบ × 2) · 0.81–1.00 ง่ายมาก · 0.61–0.80 ค่อนข้างง่าย · 0.41–0.60 ปานกลาง · 0.21–0.40 ค่อนข้างยาก · 0.00–0.20 ยากมาก']);
  const s2=[['Unit','ผู้สอบ','ได้ 2','ได้ 1','ได้ 0','คะแนนเฉลี่ย','ค่าความยากง่าย (p)','ระดับ']];
  st.forEach(x=>s2.push([x.u.name||'Unit',x.n,x.c[2],x.c[1],x.c[0],x.n?+x.mean.toFixed(2):'',x.n?+x.p.toFixed(2):'',x.n?x.lv[1]:'ยังไม่มีคะแนน']));
  s2.push([],['สูตร','p = คะแนนรวมของผู้สอบใน Unit ÷ (จำนวนผู้สอบ × 2)'],['เกณฑ์','0.81–1.00 ง่ายมาก · 0.61–0.80 ค่อนข้างง่าย · 0.41–0.60 ปานกลาง · 0.21–0.40 ค่อนข้างยาก · 0.00–0.20 ยากมาก'],['Session',ss.name],['ส่งออกเมื่อ',today()]);
  const wb=X.utils.book_new();
- const w1=X.utils.aoa_to_sheet(s1);w1['!cols']=[{wch:8},...ss.units.map(u=>({wch:Math.max(8,String(u.name).length+2)})),{wch:6},{wch:6},{wch:12}];
+ const w1=X.utils.aoa_to_sheet(s1);w1['!cols']=[{wch:18},...ss.units.map(u=>({wch:Math.max(8,String(u.name).length+2)})),{wch:6},{wch:6},{wch:12}];
  const w2=X.utils.aoa_to_sheet(s2);w2['!cols']=[{wch:18},{wch:8},{wch:7},{wch:7},{wch:7},{wch:12},{wch:18},{wch:16}];
  X.utils.book_append_sheet(wb,w1,'คะแนน');X.utils.book_append_sheet(wb,w2,'ความยากง่าย');
  return wb;
