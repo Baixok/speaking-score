@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ให้คะแนนสอบพูด</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, quick, a teacher's tool used mid-exam
+   IDEA: a score book with a tab for each class — number on the margin, unit boxes, red-pen marks
+   PICTURE: the unit rows of 2/1/0 buttons are the page
+   COLOUR and TYPE: paper white / deep ink, score colours teal, amber, red; Anuphan
+   LAYOUT: one column: session bar, number, rubric key, unit rows, then the record table */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfaf7,#15171a);--card:light-dark(#fff,#1f2226);--ink:light-dark(#1b1d21,#eceae5);
+ --mut:light-dark(#62656b,#a3a6ab);--line:light-dark(#e3e0d8,#33373d);
+ --s2:light-dark(#0b7a6e,#3cc2b0);--s1:light-dark(#b9770e,#f0b44c);--s0:light-dark(#c2311f,#ff7a66);
+ --pen:light-dark(#c2311f,#ff7a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Anuphan,"Sarabun",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 60px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.status{font-size:13px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.sbar label{font-weight:600}
+select,.inp{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px}
+select{flex:1 1 220px;font-weight:600}
+.inp:focus,select:focus{outline:2px solid var(--pen);outline-offset:1px}
+.edit{margin-bottom:14px;display:grid;gap:12px}
+.edit h3{margin:0;font-size:17px}
+.erow{display:flex;gap:8px;align-items:center}
+.erow .inp{flex:1}
+.erow .ix{width:28px;flex:none;color:var(--mut);text-align:right;font-size:14px}
+.erow button{flex:none;width:44px;padding:0;font-size:20px}
+.ulist{display:grid;gap:8px}
+.entry{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.entry label{font-weight:600}
+.num{display:flex;gap:8px;align-items:center}
+.num button{width:52px;height:56px;font-size:26px}
+#no{width:120px;height:56px;font-family:inherit;font-size:30px;font-weight:700;text-align:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#no:focus{outline:none;border-color:var(--pen)}
+.cur{font-size:15px;color:var(--mut);flex:1 1 200px}
+.cur b{color:var(--ink);font-size:20px}
+.key{display:grid;gap:6px;margin:14px 0;padding:12px 16px;font-size:14px;color:var(--mut)}
+.key div{display:flex;gap:10px;align-items:baseline}
+.key b{flex:none;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:13px}
+.units{display:grid;gap:10px}
+.unit{display:grid;grid-template-columns:minmax(80px,140px) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.unit.done{border-color:color-mix(in srgb,var(--ink) 25%,var(--line))}
+.unit h3{margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.unit h3 small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.opt{--c:var(--s2);height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--c);font:700 28px/1 Anuphan,system-ui,sans-serif;cursor:pointer;transition:transform .1s}
+.opt:hover{border-color:var(--c)}
+.opt:active{transform:scale(.97)}
+.opt.on{background:var(--c);border-color:var(--c);color:var(--card)}
+.opt[data-s="1"]{--c:var(--s1)}.opt[data-s="0"]{--c:var(--s0)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.toast{min-height:26px;font-weight:600;color:var(--s2);margin:0;font-size:15px}
+.hint{font-size:13px;color:var(--mut);margin:0 0 30px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px}
+button:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 20px}
+h2{font-size:22px;margin:0}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.danger{color:var(--s0);border-color:color-mix(in srgb,var(--s0) 40%,var(--line))}
+.sum{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px;color:var(--mut);margin-bottom:10px}
+.sum b{color:var(--ink);font-size:18px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:14px;color:var(--mut);font-weight:600;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+tbody tr{cursor:pointer}
+td.n{font-weight:600}
+td.sc,td.tot{font-weight:700;font-size:18px}
+td.x button{min-height:36px;padding:0 10px;font-size:14px}
+tr.hl td{background:color-mix(in srgb,var(--pen) 8%,transparent)}
+.dash{color:var(--line)}
+.empty{padding:28px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.empty button{margin-top:12px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;width:min(420px,92vw)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+dialog p{margin:0 0 14px}
+dialog .inp{width:100%;margin-bottom:12px}
+dialog label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+dialog .acts{justify-content:flex-end}
+.solid{background:var(--s0);color:#fff;border-color:var(--s0)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.opt{transition:none}}
+@media(max-width:600px){.unit{grid-template-columns:minmax(64px,90px) repeat(3,minmax(0,1fr));gap:8px;padding:8px 10px}.opt{height:54px;font-size:24px}.unit h3{font-size:15px}th,td{padding:8px 8px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>ให้คะแนนสอบพูด</h1>
+ <p class="sub">เลือก session ของห้องคุณ ใส่เลขที่นักเรียน แล้วกดคะแนนของแต่ละ Unit ระบบบันทึกลง Google Sheet ทันที <span class="status" id="status">· กำลังโหลด…</span></p>
+
+ <div class="card sbar">
+  <label for="sess">Session</label>
+  <select id="sess"></select>
+  <button type="button" id="newS">+ สร้าง session</button>
+  <button type="button" id="editS">แก้ไข Unit / ชื่อ</button>
+ </div>
+
+ <div class="card edit" id="editor" hidden>
+  <h3>ตั้งค่า session</h3>
+  <div class="erow"><input class="inp" id="eName" maxlength="80" aria-label="ชื่อ session"></div>
+  <div class="ulist" id="eUnits"></div>
+  <div class="acts">
+   <button type="button" id="addU">+ เพิ่ม Unit</button>
+   <button type="button" id="doneE" class="go">เสร็จ</button>
+   <button type="button" id="delS" class="danger">ลบ session นี้</button>
+  </div>
+ </div>
+
+ <div id="noSess" class="empty" hidden>ยังไม่มี session — สร้าง session สำหรับห้องของคุณเพื่อเริ่มให้คะแนน<br><button type="button" class="go" id="newS2">+ สร้าง session</button></div>
+
+ <div id="main" hidden>
+  <div class="card entry">
+   <label for="no">เลขที่</label>
+   <div class="num">
+    <button type="button" id="prev" aria-label="เลขที่ก่อนหน้า">−</button>
+    <input id="no" type="number" inputmode="numeric" min="1" max="999" value="1">
+    <button type="button" id="next" aria-label="เลขที่ถัดไป">+</button>
+   </div>
+   <div class="cur" id="cur"></div>
+  </div>
+
+  <div class="card key">
+   <div><b style="background:var(--s2)">2</b>สื่อความได้ชัดเจน ใช้สำนวนเหมาะกับสถานการณ์ และตอบได้เอง</div>
+   <div><b style="background:var(--s1)">1</b>สื่อความได้ แต่มีข้อผิดพลาด หรือครูต้องช่วยกระตุ้น</div>
+   <div><b style="background:var(--s0)">0</b>สื่อความไม่ได้ หรือไม่ตอบ</div>
+  </div>
+
+  <div class="units" id="units"></div>
+  <div class="foot">
+   <p class="toast" id="toast" aria-live="polite"></p>
+   <button type="button" class="go" id="nextStu">คนถัดไป →</button>
+  </div>
+  <p class="hint">กดคะแนนเดิมซ้ำเพื่อยกเลิก · แตะแถวในตารางเพื่อกลับไปแก้คะแนนของเลขที่นั้น · คะแนนทั้งหมดอยู่ใน Google Sheet แท็บชื่อเดียวกับ session</p>
+
+  <div class="head">
+   <h2 id="tblT">คะแนนที่บันทึกไว้</h2>
+   <div class="acts">
+    <button type="button" id="copy">คัดลอกเป็น CSV</button>
+    <button type="button" id="clear" class="danger">ล้างคะแนน session นี้</button>
+   </div>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="list"></div>
+ </div>
+</div>
+
+<dialog id="dlg">
+ <p id="dmsg"></p>
+ <div class="acts"><button type="button" id="dno">ยกเลิก</button><button type="button" id="dyes" class="solid">ยืนยันลบ</button></div>
+</dialog>
+
+<dialog id="ndlg">
+ <form id="nform">
+  <p><b>สร้าง session ใหม่</b></p>
+  <label for="nName">ชื่อ session (เช่น ม.2/1 สอบปลายภาค)</label>
+  <input class="inp" id="nName" maxlength="80" required>
+  <label for="nCount">จำนวน Unit (เพิ่ม ลด หรือตั้งชื่อทีหลังได้)</label>
+  <input class="inp" id="nCount" type="number" min="1" max="30" value="5" inputmode="numeric">
+  <div class="acts"><button type="button" id="ncancel">ยกเลิก</button><button type="submit" class="go">สร้าง</button></div>
+ </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CV={2:'--s2',1:'--s1',0:'--s0'};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>'s'+Math.random().toString(36).slice(2,9);
+const okId=v=>typeof v==='string'&&/^[a-z0-9]{1,16}$/.test(v);
+const okS=v=>v===0||v===1||v===2;
+const SKEY='speak-gas-sid',POLL=8000;
+
+// ---------- server calls: Google Apps Script JSON API (no Google cookies sent) ----------
+const API='https://script.google.com/macros/s/AKfycbxuhRjspiKL7CzAKrt_YQ6brK-ybP6rzwyx2DA_P5J7A3YD_uMSU7PwicZ4j09fyk_z/exec';
+const hasGas=true;
+const call=async(fn,...args)=>{
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),credentials:'omit',redirect:'follow',cache:'no-store'});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ const j=await r.json();if(!j||!j.ok)throw new Error((j&&j.error)||'server error');return j.data;
+};
+
+// ---------- state ----------
+let sessions={},scores={},sid=null,loaded=false;
+const writeQ={};       // no -> pending timer / in-flight flag
+let sessQ=null,dirty=null,seq=0;
+
+const normSess=(v)=>{if(!v||!okId(v.id))return null;let units=Array.isArray(v.units)?v.units:[];units=units.filter(u=>u&&okId(u.id)).slice(0,30).map(u=>({id:u.id,name:String(u.name??'').slice(0,40)}));return {id:v.id,name:String(v.name??'').slice(0,80)||'ไม่มีชื่อ',units,t:+v.t||0}};
+const normRec=v=>{if(!v||!v.s||typeof v.s!=='object')return null;const s={};for(const k in v.s)if(okId(k)&&okS(v.s[k]))s[k]=v.s[k];return {s,t:+v.t||0}};
+const mkUnits=n=>Array.from({length:Math.max(1,Math.min(30,n|0))},(_,i)=>({id:'u'+rid().slice(1),name:'Unit '+(i+1)}));
+
+const S=()=>sessions[sid]||null;
+const curNo=()=>{const n=parseInt($('no').value,10);return n>0?n:null};
+const filled=(r,ss)=>r&&ss?ss.units.filter(u=>okS(r.s[u.id])).length:0;
+const total=(r,ss)=>r&&ss?ss.units.reduce((a,u)=>a+(okS(r.s[u.id])?r.s[u.id]:0),0):0;
+let toastT;
+const toast=(m,c)=>{const t=$('toast');t.textContent=m;t.style.color=c||'';clearTimeout(toastT);toastT=setTimeout(()=>t.textContent='',2600)};
+function setStatus(m){$('status').textContent='· '+m}
+const fail=e=>{setStatus('บันทึกไม่สำเร็จ · ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');toast('บันทึกลง Google Sheet ไม่สำเร็จ','var(--s0)');console.error(e)};
+
+// ---------- render ----------
+function renderSessions(){
+ const ids=Object.keys(sessions).sort((a,b)=>sessions[a].name.localeCompare(sessions[b].name,'th'));
+ $('sess').innerHTML=ids.map(id=>`<option value="${esc(id)}"${id===sid?' selected':''}>${esc(sessions[id].name)}</option>`).join('');
+ const has=!!S();
+ $('noSess').hidden=has||!loaded;$('main').hidden=!has;$('sess').disabled=!ids.length;$('editS').disabled=!has;$('newS').disabled=!loaded;
+ if(!has)$('editor').hidden=true;
+}
+function render(){
+ renderSessions();
+ const ss=S();if(!ss)return;
+ const n=curNo(),r=n&&scores[n];
+ $('units').innerHTML=ss.units.length?ss.units.map(u=>{const v=r?r.s[u.id]:undefined;const on=okS(v);
+  return `<div class="unit${on?' done':''}"><h3>${esc(u.name||'Unit')}<small>${on?'ให้แล้ว':'ยังไม่ให้'}</small></h3>${[2,1,0].map(s=>`<button type="button" class="opt${v===s?' on':''}" data-u="${esc(u.id)}" data-s="${s}" aria-pressed="${v===s}" aria-label="${esc(u.name)} ได้ ${s} คะแนน">${s}</button>`).join('')}</div>`}).join('')
+  :'<div class="empty">session นี้ยังไม่มี Unit — กด "แก้ไข Unit / ชื่อ" แล้วเพิ่ม Unit</div>';
+ const U=ss.units.length,f=filled(r,ss);
+ $('cur').innerHTML=n?(f?`เลขที่ ${n} · ให้แล้ว ${f}/${U} Unit · รวม <b>${total(r,ss)}/${U*2}</b>`:`เลขที่ ${n} · ยังไม่มีคะแนน`):'ใส่เลขที่นักเรียน';
+ $('tblT').textContent='คะแนน · '+ss.name;
+ const keys=Object.keys(scores).map(Number).filter(k=>k>0&&filled(scores[k],ss)).sort((a,b)=>a-b);
+ if(!keys.length){$('list').innerHTML='<div class="empty">ยังไม่มีคะแนนใน session นี้</div>';$('sum').innerHTML='';return}
+ let sumT=0,done=0;keys.forEach(k=>{sumT+=total(scores[k],ss);if(filled(scores[k],ss)===U)done++});
+ $('sum').innerHTML=`<span>นักเรียน <b>${keys.length}</b> คน</span><span>ครบทุก Unit <b>${done}</b> คน</span><span>คะแนนรวมเฉลี่ย <b>${(sumT/keys.length).toFixed(2)}</b> / ${U*2}</span>`;
+ $('list').innerHTML='<div class="scroll"><table><thead><tr><th>เลขที่</th>'+ss.units.map(u=>`<th title="${esc(u.name)}">${esc(u.name)}</th>`).join('')+`<th>รวม</th><th></th></tr></thead><tbody>`+
+  keys.map(k=>{const rr=scores[k];
+   return `<tr data-k="${k}" class="${k===n?'hl':''}"><td class="n">${k}</td>`+ss.units.map(u=>{const v=rr.s[u.id];return okS(v)?`<td class="sc" style="color:var(${CV[v]})">${v}</td>`:'<td class="dash">–</td>'}).join('')+
+   `<td class="tot">${total(rr,ss)}${filled(rr,ss)<U?'<span class="status"> *</span>':''}</td><td class="x"><button type="button" data-del="${k}" aria-label="ลบเลขที่ ${k}">ลบ</button></td></tr>`}).join('')+'</tbody></table></div>';
+}
+function renderEditor(){
+ const ss=S();if(!ss)return;
+ $('eName').value=ss.name;
+ $('eUnits').innerHTML=ss.units.map((u,i)=>`<div class="erow"><span class="ix">${i+1}</span><input class="inp" data-uid="${esc(u.id)}" maxlength="40" value="${esc(u.name)}" aria-label="ชื่อ Unit ที่ ${i+1}"><button type="button" data-rm="${esc(u.id)}" aria-label="ลบ ${esc(u.name)}">×</button></div>`).join('')||'<p class="status">ยังไม่มี Unit</p>';
+}
+
+// ---------- sync with the sheet ----------
+function applyState(st){
+ const o={};(st.sessions||[]).forEach(v=>{const s=normSess(v);if(s)o[s.id]=s});
+ if(dirty)o[dirty.id]=dirty;
+ sessions=o;
+ if(!sessions[sid]){selectSession(pickSid());return}
+ if(st.sid===sid){
+  const sc={};const raw=st.scores||{};for(const k in raw){const r=normRec(raw[k]);if(r&&+k>0&&Object.keys(r.s).length)sc[k]=r}
+  for(const k in writeQ){if(writeQ[k]){if(scores[k])sc[k]=scores[k];else delete sc[k]}}
+  scores=sc;
+ }
+ render();
+}
+async function refresh(){
+ const my=++seq;
+ try{const st=await call('getState',sid);if(my!==seq)return;loaded=true;applyState(st);setStatus('เชื่อมต่อ Google Sheet แล้ว · อัปเดตอัตโนมัติ')}
+ catch(e){setStatus('โหลดข้อมูลไม่สำเร็จ · ตรวจอินเทอร์เน็ต กำลังลองใหม่');console.error(e)}
+}
+setInterval(()=>{if(!document.hidden&&!sessQ&&!Object.values(writeQ).some(Boolean))refresh()},POLL);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+
+function saveSession(ss,immediate){
+ ss.t=Date.now();sessions[ss.id]=ss;dirty=ss;
+ clearTimeout(sessQ);
+ const go=async()=>{sessQ=null;try{await call('saveSession',ss)}catch(e){fail(e)}if(!sessQ){dirty=null;refresh()}};
+ if(immediate)go();else sessQ=setTimeout(go,700);
+}
+function setScore(n,uid,s){
+ const r=scores[n]?{s:{...scores[n].s},t:0}:{s:{},t:0};
+ if(r.s[uid]===s)delete r.s[uid];else r.s[uid]=s;
+ r.t=Date.now();
+ if(Object.keys(r.s).length)scores[n]=r;else delete scores[n];
+ const id=sid;clearTimeout(writeQ[n]);
+ writeQ[n]=setTimeout(async()=>{writeQ[n]=true;try{await call('setScore',id,n,(id===sid&&scores[n])?scores[n].s:{})}catch(e){fail(e)}writeQ[n]=0;if(!Object.values(writeQ).some(Boolean))refresh()},350);
+ render();return r;
+}
+
+// ---------- session selection ----------
+function remember(id){try{id?localStorage.setItem(SKEY,id):localStorage.removeItem(SKEY)}catch(e){}try{const u=new URL(location.href);if(id)u.searchParams.set('s',id);else u.searchParams.delete('s');history.replaceState(null,'',u)}catch(e){}}
+let urlSid=null;
+const wantedSid=()=>{if(urlSid)return urlSid;try{return localStorage.getItem(SKEY)}catch(e){return null}};
+const pickSid=()=>{const w=wantedSid();return sessions[w]?w:(sessions[sid]?sid:Object.keys(sessions)[0]||null)};
+function selectSession(id){
+ const changed=id!==sid;
+ sid=id&&sessions[id]?id:null;urlSid=null;remember(sid);
+ if(changed){$('no').value=1;$('editor').hidden=true;scores={}}
+ render();
+ if(changed&&sid)refresh();
+}
+
+// ---------- events ----------
+$('sess').onchange=e=>selectSession(e.target.value);
+const openNew=()=>{$('nName').value='';$('nCount').value=5;try{$('ndlg').showModal()}catch(e){$('ndlg').setAttribute('open','')}setTimeout(()=>$('nName').focus(),50)};
+$('newS').onclick=$('newS2').onclick=openNew;
+$('ncancel').onclick=()=>$('ndlg').close();
+$('nform').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('nName').value.trim();if(!name){$('nName').focus();return}
+ const ss={id:rid(),name:name.slice(0,80),units:mkUnits(parseInt($('nCount').value,10)||5),t:0};
+ $('ndlg').close();saveSession(ss,true);selectSession(ss.id);toast(`สร้าง session "${ss.name}" แล้ว`);
+});
+$('editS').onclick=()=>{const ed=$('editor');ed.hidden=!ed.hidden;if(!ed.hidden){renderEditor();$('eName').focus()}};
+$('doneE').onclick=()=>{$('editor').hidden=true;const ss=S();if(ss)saveSession(ss,true)};
+$('eName').addEventListener('input',e=>{const ss=S();if(!ss)return;ss.name=e.target.value.slice(0,80)||'ไม่มีชื่อ';saveSession(ss);renderSessions();$('tblT').textContent='คะแนน · '+ss.name});
+$('eUnits').addEventListener('input',e=>{const uid=e.target.dataset.uid,ss=S();if(!uid||!ss)return;const u=ss.units.find(x=>x.id===uid);if(u){u.name=e.target.value.slice(0,40);saveSession(ss);render()}});
+$('eUnits').addEventListener('click',e=>{const b=e.target.closest('[data-rm]'),ss=S();if(!b||!ss)return;const u=ss.units.find(x=>x.id===b.dataset.rm);if(!u)return;
+ ask(`ลบ "${u.name||'Unit'}" ออกจาก session นี้? คะแนนของ Unit นี้จะไม่แสดงอีก`,()=>{ss.units=ss.units.filter(x=>x.id!==u.id);saveSession(ss,true);renderEditor();render()})});
+$('addU').onclick=()=>{const ss=S();if(!ss)return;if(ss.units.length>=30){toast('เพิ่มได้สูงสุด 30 Unit','var(--s0)');return}
+ ss.units=[...ss.units,{id:'u'+rid().slice(1),name:'Unit '+(ss.units.length+1)}];saveSession(ss,true);renderEditor();render();
+ const ins=$('eUnits').querySelectorAll('input');ins[ins.length-1]?.select()};
+$('delS').onclick=()=>{const ss=S();if(!ss)return;ask(`ลบ session "${ss.name}" และคะแนนทั้งหมดในนั้น? แท็บของ session นี้ใน Google Sheet จะถูกลบด้วย กู้คืนไม่ได้`,async()=>{
+ clearTimeout(sessQ);sessQ=null;dirty=null;delete sessions[ss.id];selectSession(pickSid());toast('ลบ session แล้ว');
+ try{await call('deleteSession',ss.id)}catch(e){fail(e)}refresh()})};
+
+$('units').addEventListener('click',e=>{
+ const b=e.target.closest('.opt');if(!b)return;const ss=S();if(!ss)return;
+ const n=curNo();if(!n){toast('กรุณาใส่เลขที่ก่อน','var(--s0)');$('no').focus();return}
+ const uid=b.dataset.u,s=+b.dataset.s,u=ss.units.find(x=>x.id===uid),r=setScore(n,uid,s),name=u?u.name:'Unit';
+ if(!okS(r.s[uid]))toast(`ยกเลิกคะแนน ${name} ของเลขที่ ${n}`,'var(--mut)');
+ else if(filled(r,ss)===ss.units.length)toast(`เลขที่ ${n} ครบทุก Unit · รวม ${total(r,ss)}/${ss.units.length*2} ✓`);
+ else toast(`เลขที่ ${n} · ${name} = ${s} ✓`);
+});
+$('no').addEventListener('input',render);
+$('prev').onclick=()=>{const n=curNo()||2;$('no').value=Math.max(1,n-1);render()};
+$('next').onclick=$('nextStu').onclick=()=>{const n=curNo()||0;$('no').value=n+1;render();window.scrollTo({top:0,behavior:'smooth'})};
+
+let pending=null;
+const ask=(msg,fn)=>{$('dmsg').textContent=msg;pending=fn;try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}};
+$('dno').onclick=()=>{pending=null;$('dlg').close()};
+$('dyes').onclick=()=>{const f=pending;pending=null;$('dlg').close();f&&f()};
+
+$('list').addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');
+ if(d){const k=+d.dataset.del;ask(`ลบคะแนนทุก Unit ของเลขที่ ${k} ใช่ไหม?`,()=>{
+  const id=sid;delete scores[k];clearTimeout(writeQ[k]);writeQ[k]=true;render();toast(`ลบเลขที่ ${k} แล้ว`);
+  call('setScore',id,k,{}).catch(fail).finally(()=>{writeQ[k]=0})});return}
+ const tr=e.target.closest('tr[data-k]');
+ if(tr){$('no').value=tr.dataset.k;render();window.scrollTo({top:0,behavior:'smooth'})}
+});
+$('clear').onclick=()=>{
+ const ss=S();const n=Object.keys(scores).length;if(!ss||!n){toast('ยังไม่มีคะแนนให้ล้าง');return}
+ ask(`ล้างคะแนนทั้งหมด ${n} คนใน "${ss.name}"? (session และชื่อ Unit ยังอยู่) กู้คืนไม่ได้`,async()=>{
+  scores={};render();toast('ล้างคะแนนแล้ว');try{await call('clearScores',ss.id)}catch(e){fail(e)}refresh()});
+};
+$('copy').onclick=async()=>{
+ const ss=S();if(!ss)return;const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ const keys=Object.keys(scores).map(Number).sort((a,b)=>a-b);
+ const csv=['เลขที่',...ss.units.map(u=>q(u.name)),'รวม'].join(',')+'\n'+keys.map(k=>[k,...ss.units.map(u=>okS(scores[k].s[u.id])?scores[k].s[u.id]:''),total(scores[k],ss)].join(',')).join('\n');
+ try{await navigator.clipboard.writeText(csv);toast('คัดลอกแล้ว วางใน Excel / Google Sheets ได้เลย')}catch(e){toast(`คัดลอกไม่ได้ · ดูคะแนนได้ใน Google Sheet แท็บ "${ss.name}"`,'var(--s0)')}
+};
+
+// ---------- start ----------
+render();
+try{const p=new URLSearchParams(location.search).get('s');if(okId(p))urlSid=p}catch(e){}
+refresh();
+}
+</script>
+</body>
+</html>
