@@ -91,6 +91,11 @@ dialog .inp{width:100%;margin-bottom:12px}
 dialog label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
 dialog .acts{justify-content:flex-end}
 .solid{background:var(--s0);color:#fff;border-color:var(--s0)}
+.diffhead{margin-top:34px}
+.pbar{position:relative;height:10px;min-width:90px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--c)}
+.lv{font-weight:600;color:var(--c)}
+td.l,th.l{text-align:start}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.opt{transition:none}}
 @media(max-width:600px){.unit{grid-template-columns:minmax(64px,90px) repeat(3,minmax(0,1fr));gap:8px;padding:8px 10px}.opt{height:54px;font-size:24px}.unit h3{font-size:15px}th,td{padding:8px 8px;font-size:15px}}
@@ -148,12 +153,19 @@ dialog .acts{justify-content:flex-end}
   <div class="head">
    <h2 id="tblT">คะแนนที่บันทึกไว้</h2>
    <div class="acts">
+    <button type="button" id="xlsx" class="go">ดาวน์โหลด Excel</button>
     <button type="button" id="copy">คัดลอกเป็น CSV</button>
     <button type="button" id="clear" class="danger">ล้างคะแนน session นี้</button>
    </div>
   </div>
   <div class="sum" id="sum"></div>
   <div id="list"></div>
+
+  <div class="head diffhead">
+   <h2>ค่าความยากง่ายรายหน่วย (p)</h2>
+  </div>
+  <p class="hint">p = คะแนนที่นักเรียนได้รวมกันใน Unit นั้น ÷ (จำนวนผู้สอบ × 2) · เกณฑ์: 0.81–1.00 ง่ายมาก · 0.61–0.80 ค่อนข้างง่าย · 0.41–0.60 ปานกลาง · 0.21–0.40 ค่อนข้างยาก · 0.00–0.20 ยากมาก (ช่วงที่เหมาะสม 0.20–0.80)</p>
+  <div id="diff"></div>
  </div>
 </div>
 
@@ -229,6 +241,7 @@ function render(){
  $('cur').innerHTML=n?(f?`เลขที่ ${n} · ให้แล้ว ${f}/${U} Unit · รวม <b>${total(r,ss)}/${U*2}</b>`:`เลขที่ ${n} · ยังไม่มีคะแนน`):'ใส่เลขที่นักเรียน';
  $('tblT').textContent='คะแนน · '+ss.name;
  const keys=Object.keys(scores).map(Number).filter(k=>k>0&&filled(scores[k],ss)).sort((a,b)=>a-b);
+ renderDiff(ss,keys);
  if(!keys.length){$('list').innerHTML='<div class="empty">ยังไม่มีคะแนนใน session นี้</div>';$('sum').innerHTML='';return}
  let sumT=0,done=0;keys.forEach(k=>{sumT+=total(scores[k],ss);if(filled(scores[k],ss)===U)done++});
  $('sum').innerHTML=`<span>นักเรียน <b>${keys.length}</b> คน</span><span>ครบทุก Unit <b>${done}</b> คน</span><span>คะแนนรวมเฉลี่ย <b>${(sumT/keys.length).toFixed(2)}</b> / ${U*2}</span>`;
@@ -237,6 +250,46 @@ function render(){
    return `<tr data-k="${k}" class="${k===n?'hl':''}"><td class="n">${k}</td>`+ss.units.map(u=>{const v=rr.s[u.id];return okS(v)?`<td class="sc" style="color:var(${CV[v]})">${v}</td>`:'<td class="dash">–</td>'}).join('')+
    `<td class="tot">${total(rr,ss)}${filled(rr,ss)<U?'<span class="status"> *</span>':''}</td><td class="x"><button type="button" data-del="${k}" aria-label="ลบเลขที่ ${k}">ลบ</button></td></tr>`}).join('')+'</tbody></table></div>';
 }
+// ---------- item difficulty (p) per unit ----------
+const LEVELS=[[0.81,'ง่ายมาก','--s2'],[0.61,'ค่อนข้างง่าย','--s2'],[0.41,'ปานกลาง','--ink'],[0.21,'ค่อนข้างยาก','--s1'],[0,'ยากมาก','--s0']];
+const levelOf=p=>{const q=Math.round(p*100)/100;return LEVELS.find(l=>q>=l[0])};
+function diffStats(ss,keys){
+ return ss.units.map(u=>{
+  const c={2:0,1:0,0:0};let n=0,sum=0;
+  keys.forEach(k=>{const v=scores[k].s[u.id];if(okS(v)){c[v]++;n++;sum+=v}});
+  const p=n?sum/(n*2):null;
+  return {u,n,c,mean:n?sum/n:null,p,lv:p==null?null:levelOf(p)};
+ });
+}
+function renderDiff(ss,keys){
+ const st=diffStats(ss,keys);
+ if(!st.some(x=>x.n)){$('diff').innerHTML='<div class="empty">ยังไม่มีคะแนนให้คำนวณ</div>';return}
+ $('diff').innerHTML='<div class="scroll"><table><thead><tr><th class="l">Unit</th><th>ผู้สอบ</th><th>ได้ 2</th><th>ได้ 1</th><th>ได้ 0</th><th>เฉลี่ย</th><th>p</th><th class="l">ระดับ</th><th class="l"></th></tr></thead><tbody>'+
+  st.map(x=>x.n?`<tr><td class="l n">${esc(x.u.name||'Unit')}</td><td>${x.n}</td><td style="color:var(--s2)">${x.c[2]}</td><td style="color:var(--s1)">${x.c[1]}</td><td style="color:var(--s0)">${x.c[0]}</td><td>${x.mean.toFixed(2)}</td><td class="tot">${x.p.toFixed(2)}</td><td class="l"><span class="lv" style="--c:var(${x.lv[2]})">${x.lv[1]}</span></td><td class="l"><div class="pbar" style="--c:var(${x.lv[2]})"><i style="width:${(x.p*100).toFixed(0)}%"></i></div></td></tr>`
+   :`<tr><td class="l n">${esc(x.u.name||'Unit')}</td><td>0</td><td colspan="7" class="l status">ยังไม่มีคะแนน</td></tr>`).join('')+'</tbody></table></div>';
+}
+
+// ---------- Excel export ----------
+const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+let xlsxP=null;
+const loadXlsx=()=>window.XLSX?Promise.resolve(window.XLSX):(xlsxP=xlsxP||new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=XLSX_SRC;sc.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('xlsx'));sc.onerror=()=>{xlsxP=null;rej(new Error('xlsx load'))};document.head.appendChild(sc)}));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function buildWorkbook(X,ss){
+ const keys=Object.keys(scores).map(Number).filter(k=>k>0&&filled(scores[k],ss)).sort((a,b)=>a-b);
+ const U=ss.units.length;
+ const s1=[['เลขที่',...ss.units.map(u=>u.name||'Unit'),'รวม','เต็ม','ให้คะแนนครบ']];
+ keys.forEach(k=>{const r=scores[k];s1.push([k,...ss.units.map(u=>okS(r.s[u.id])?r.s[u.id]:''),total(r,ss),U*2,filled(r,ss)===U?'ครบ':'ไม่ครบ'])});
+ const st=diffStats(ss,keys);
+ const s2=[['Unit','ผู้สอบ','ได้ 2','ได้ 1','ได้ 0','คะแนนเฉลี่ย','ค่าความยากง่าย (p)','ระดับ']];
+ st.forEach(x=>s2.push([x.u.name||'Unit',x.n,x.c[2],x.c[1],x.c[0],x.n?+x.mean.toFixed(2):'',x.n?+x.p.toFixed(2):'',x.n?x.lv[1]:'ยังไม่มีคะแนน']));
+ s2.push([],['สูตร','p = คะแนนรวมของผู้สอบใน Unit ÷ (จำนวนผู้สอบ × 2)'],['เกณฑ์','0.81–1.00 ง่ายมาก · 0.61–0.80 ค่อนข้างง่าย · 0.41–0.60 ปานกลาง · 0.21–0.40 ค่อนข้างยาก · 0.00–0.20 ยากมาก'],['Session',ss.name],['ส่งออกเมื่อ',today()]);
+ const wb=X.utils.book_new();
+ const w1=X.utils.aoa_to_sheet(s1);w1['!cols']=[{wch:8},...ss.units.map(u=>({wch:Math.max(8,String(u.name).length+2)})),{wch:6},{wch:6},{wch:12}];
+ const w2=X.utils.aoa_to_sheet(s2);w2['!cols']=[{wch:18},{wch:8},{wch:7},{wch:7},{wch:7},{wch:12},{wch:18},{wch:16}];
+ X.utils.book_append_sheet(wb,w1,'คะแนน');X.utils.book_append_sheet(wb,w2,'ความยากง่าย');
+ return wb;
+}
+
 function renderEditor(){
  const ss=S();if(!ss)return;
  $('eName').value=ss.name;
@@ -345,6 +398,13 @@ $('clear').onclick=()=>{
  const ss=S();const n=Object.keys(scores).length;if(!ss||!n){toast('ยังไม่มีคะแนนให้ล้าง');return}
  ask(`ล้างคะแนนทั้งหมด ${n} คนใน "${ss.name}"? (session และชื่อ Unit ยังอยู่) กู้คืนไม่ได้`,async()=>{
   scores={};render();toast('ล้างคะแนนแล้ว');try{await call('clearScores',ss.id)}catch(e){fail(e)}refresh()});
+};
+$('xlsx').onclick=async()=>{
+ const ss=S();if(!ss)return;
+ const b=$('xlsx');b.disabled=true;const old=b.textContent;b.textContent='กำลังสร้างไฟล์…';
+ try{const X=await loadXlsx();const name=('คะแนนสอบพูด_'+ss.name+'_'+today()).replace(/[\\/:*?"<>|]+/g,'-')+'.xlsx';X.writeFile(buildWorkbook(X,ss),name);toast('ดาวน์โหลด '+name+' แล้ว')}
+ catch(e){console.error(e);toast('สร้างไฟล์ Excel ไม่สำเร็จ · ตรวจอินเทอร์เน็ตแล้วลองใหม่','var(--s0)')}
+ finally{b.disabled=false;b.textContent=old}
 };
 $('copy').onclick=async()=>{
  const ss=S();if(!ss)return;const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
